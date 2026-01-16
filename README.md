@@ -62,17 +62,28 @@ Une application web moderne qui associe les données météorologiques à l'hume
 
 ## 🎬 Démarrage
 
-1. **Lancer le serveur**
+1. **Ajouter le script start (si absent)**
+   Vérifiez que `package.json` contient :
+   ```json
+   "scripts": {
+     "start": "node index.js"
+   }
+   ```
+
+2. **Lancer le serveur**
    ```bash
    npm start
    ```
    Le serveur écoutera sur `http://localhost:3000`
 
-2. **Accéder à l'application**
-   - Localement : `http://localhost:3000/`
-   - Avec sous-répertoire : `http://localhost:3000/weatherapp/`
+3. **Accéder à l'application**
+   L'application est accessible via deux chemins :
+   - Racine : `http://localhost:3000/`
+   - Sous-répertoire : `http://localhost:3000/weatherapp/`
+   
+   Les deux chemins servent le contenu du dossier `public/`
 
-3. **Naviguer dans l'application**
+4. **Naviguer dans l'application**
    - Onglet "Ma Position" : Affiche les conditions actuelles
    - Onglet "Historique" : Voir tous les enregistrements
    - Onglet "Statistiques" : Analyser les données
@@ -89,7 +100,7 @@ weatherapp/
 ├── db_generator.py             # Générateur de données test (5000 lignes)
 ├── translations.json           # Traductions des pays et villes (FR)
 ├── info.json                   # Métadonnées du projet
-├── database.txt                # Configuration BD
+├── database.txt                # Exemples de données géolocalisées (lat/long)
 ├── .env                        # Variables d'environnement (WEATHER_API_KEY)
 ├── weatherApp.db               # Base de données SQLite
 ├── package.json                # Dépendances Node.js
@@ -191,7 +202,9 @@ L'application utilise :
 
 ## 👨‍💻 Auteur
 
-Créé par **Léo Al Typique
+Créé par **Léo Almy**
+
+## 🚀 Déploiement
 
 1. **Accédez à votre position actuelle**
    - Permettez l'accès à la géolocalisation
@@ -211,8 +224,6 @@ Créé par **Léo Al Typique
 4. **Explorez la carte**
    - Visualisez la distribution géographique des données
    - Cliquez sur les marqueurs pour plus de détails
-
-## 🚀 Déploiement
 
 ### Avec PM2 (Production)
 ```bash
@@ -236,7 +247,7 @@ L'application s'exécute sur `http://localhost:3000/`
   - Testez sur [weatherapi.com](https://www.weatherapi.com/)
   
 - **Port 3000 occupé ?**
-  - Modifiez le port dans `index.js` ligne 13
+  - Modifiez le port dans `index.js` ligne 14 (voir `app.listen(3000, ...)`)
 
 ## 🤝 Support & Contribution
 
