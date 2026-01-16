@@ -1,0 +1,479 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Historique des localisations</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body id="body-theme">
+    <div class="container col-md-8 col-lg-6">
+      <!-- HEADER avec toggle thème et navigation -->
+      <div class="glass-panel text-center">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <div></div>
+          <h1 style="margin: 0;">Mes Voyages & Humeurs</h1>
+          <button id="theme-toggle" class="theme-toggle-btn" title="Basculer thème">🌙</button>
+        </div>
+        
+        <div class="nav-container">
+          <ul class="nav nav-pills">
+            <li class="nav-item">
+              <a class="nav-link" href="index.html">📍 Ma Position</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link active" href="all.html">📊 Historique</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="stats.html">📈 Statistiques</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="map.html">🗺️ Carte</a>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- BARRE DE TRI ET PAGINATION -->
+      <div class="sort-pagination-bar">
+        <div class="row align-items-center">
+          <div class="col-md-4">
+            <select id="sort-by" class="search-input w-100">
+              <option value="timestamp_DESC">📅 Plus récent</option>
+              <option value="timestamp_ASC">📅 Plus ancien</option>
+              <option value="mood_ASC">😊 Humeur (A-Z)</option>
+              <option value="mood_DESC">😊 Humeur (Z-A)</option>
+              <option value="city_ASC">🏙️ Ville (A-Z)</option>
+              <option value="city_DESC">🏙️ Ville (Z-A)</option>
+              <option value="temperature_DESC">🌡️ Plus chaud</option>
+              <option value="temperature_ASC">🌡️ Plus froid</option>
+              <option value="defra_ASC">💨 Meilleure air</option>
+              <option value="defra_DESC">💨 Pire air</option>
+            </select>
+          </div>
+          <div class="col-md-8 text-end">
+            <button id="save-filter-btn" class="mini-btn">⭐ Sauvegarder filtres</button>
+            <div id="saved-filters" class="saved-filters-container"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- BARRE DE RECHERCHE AVEC FILTRES AVANCÉS -->
+      <div class="search-bar">
+        <div class="row">
+          <div class="col-md-6 col-lg-4 mb-2">
+            <input type="text" id="search-city" class="search-input w-100" placeholder="🔍 Rechercher par ville..." list="city-suggestions">
+            <datalist id="city-suggestions"></datalist>
+          </div>
+          <div class="col-md-6 col-lg-4 mb-2">
+            <input type="text" id="search-country" class="search-input w-100" placeholder="🌍 Rechercher par pays...">
+          </div>
+          
+          <!-- PLAGE DE DATES -->
+          <div class="col-md-6 col-lg-2 mb-2">
+            <input type="date" id="search-date-from" class="search-input w-100" title="Du">
+          </div>
+          <div class="col-md-6 col-lg-2 mb-2">
+            <input type="date" id="search-date-to" class="search-input w-100" title="Au">
+          </div>
+
+          <div class="col-md-6 col-lg-3 mb-2">
+            <select id="search-mood" class="search-input w-100">
+              <option value="">😊 Toutes les humeurs</option>
+              <option value="excellent">🤩 Excellent</option>
+              <option value="happy">🙂 Happy</option>
+              <option value="good">😊 Good</option>
+              <option value="okay">😐 Okay</option>
+              <option value="neutral">😶 Neutral</option>
+              <option value="sad">😔 Sad</option>
+              <option value="bad">😖 Bad</option>
+              <option value="angry">😡 Angry</option>
+            </select>
+          </div>
+          <div class="col-md-6 col-lg-3 mb-2">
+            <input type="text" id="search-weather" class="search-input w-100" placeholder="🌤️ Météo (ex: Ciel...)">
+          </div>
+          <div class="col-md-6 col-lg-2 mb-2">
+            <select id="search-daqi" class="search-input w-100">
+              <option value="">💨 Toute qualité</option>
+              <option value="1">🟢 Excellent (1)</option>
+              <option value="2">🟢 Bon (2)</option>
+              <option value="3">🟡 Acceptable (3)</option>
+              <option value="4">🟡 Moyen (4)</option>
+              <option value="5">🟡 Pauvre (5)</option>
+              <option value="6">🟠 Mauvais (6)</option>
+              <option value="7">🟠 Très mauvais (7)</option>
+              <option value="8">🟠 Extrême (8)</option>
+              <option value="9">🔴 Danger (9)</option>
+              <option value="10">🔴 Danger extrême (10)</option>
+            </select>
+          </div>
+          <div class="col-md-6 col-lg-2 mb-2">
+            <button id="reset-filters" class="reset-btn w-100">↻ Réinitialiser</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- HISTORIQUE DES LOCALISATIONS -->
+      <div id="records-container">
+        <div class="text-center glass-panel">Chargement des archives...</div>
+      </div>
+
+      <!-- PAGINATION -->
+      <div class="pagination-controls" id="pagination-controls" style="display: none;">
+        <div class="text-center">
+          <button id="prev-page" class="mini-btn">← Précédent</button>
+          <span id="page-info" class="page-info"></span>
+          <button id="next-page" class="mini-btn">Suivant →</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- SCRIPTS -->
+    <script>
+      // ==================== VARIABLES GLOBALES ====================
+      let allData = [];
+      let currentPage = 1;
+      let itemsPerPage = 10;
+      let totalPages = 1;
+      let currentSort = 'timestamp_DESC';
+      const THEME_KEY = 'theme-preference';
+
+      // ==================== UTILITY FUNCTIONS ====================
+      function formatDate(timestamp) {
+        const date = new Date(timestamp);
+        return date.toLocaleDateString() + ' à ' + date.toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'});
+      }
+
+      function getDaqiColorClass(index) {
+        if(index <= 3) return 'c-green';
+        if(index <= 6) return 'c-yellow';
+        if(index <= 9) return 'c-orange';
+        return 'c-red';
+      }
+
+      function getMoodBadge(mood) {
+        const map = {
+          'excellent': 'bg-success', 'happy': 'bg-success', 'good': 'bg-success',
+          'okay': 'bg-info', 'neutral': 'bg-secondary',
+          'sad': 'bg-warning text-dark',
+          'bad': 'bg-danger', 'angry': 'bg-danger'
+        };
+        let bg = map[mood] || 'bg-light text-dark';
+        return `<span class="badge ${bg} rounded-pill">${mood || '?'}</span>`;
+      }
+
+      // ==================== THÈME CLAIR/SOMBRE ====================
+      function initTheme() {
+        const savedTheme = localStorage.getItem(THEME_KEY) || 'light';
+        applyTheme(savedTheme);
+      }
+
+      function applyTheme(theme) {
+        const body = document.getElementById('body-theme');
+        const btn = document.getElementById('theme-toggle');
+        
+        if (theme === 'dark') {
+          body.classList.add('dark-theme');
+          btn.textContent = '☀️';
+        } else {
+          body.classList.remove('dark-theme');
+          btn.textContent = '🌙';
+        }
+        localStorage.setItem(THEME_KEY, theme);
+      }
+
+      document.getElementById('theme-toggle').addEventListener('click', () => {
+        const current = localStorage.getItem(THEME_KEY) || 'light';
+        applyTheme(current === 'light' ? 'dark' : 'light');
+      });
+
+      // ==================== TRI ET PAGINATION ====================
+      async function loadData(sort = 'timestamp_DESC', page = 1) {
+        const [sortField, sortOrder] = sort.split('_');
+        try {
+          const response = await fetch(`./api/getAll?sort=${sortField}&order=${sortOrder}&page=${page}&limit=${itemsPerPage}`);
+          const data = await response.json();
+          
+          if (data.data && data.data.length > 0) {
+            allData = data.data;
+            totalPages = data.pagination.totalPages;
+            currentPage = page;
+            
+            // Remplir l'autocomplete des villes
+            updateCitySuggestions();
+            
+            filterAndRenderRecords();
+          } else {
+            document.getElementById('records-container').innerHTML = '<div class="glass-panel text-center">Aucune localisation enregistrée pour le moment.</div>';
+          }
+        } catch (e) {
+          console.error(e);
+          document.getElementById('records-container').innerHTML = '<div class="alert alert-danger">Erreur de chargement des données.</div>';
+        }
+      }
+
+      document.getElementById('sort-by').addEventListener('change', (e) => {
+        currentSort = e.target.value;
+        currentPage = 1;
+        loadData(currentSort, 1);
+      });
+
+      document.getElementById('prev-page').addEventListener('click', () => {
+        if (currentPage > 1) {
+          loadData(currentSort, currentPage - 1);
+          window.scrollTo(0, 0);
+        }
+      });
+
+      document.getElementById('next-page').addEventListener('click', () => {
+        if (currentPage < totalPages) {
+          loadData(currentSort, currentPage + 1);
+          window.scrollTo(0, 0);
+        }
+      });
+
+      // ==================== FILTRAGE ====================
+      function updateCitySuggestions() {
+        const datalist = document.getElementById('city-suggestions');
+        const cities = [...new Set(allData.map(r => r.city).filter(Boolean))];
+        datalist.innerHTML = cities.map(city => `<option value="${city}">`).join('');
+      }
+
+      function filterAndRenderRecords() {
+        const searchCity = document.getElementById('search-city').value.toLowerCase();
+        const searchCountry = document.getElementById('search-country').value.toLowerCase();
+        const searchMood = document.getElementById('search-mood').value;
+        const searchWeather = document.getElementById('search-weather').value.toLowerCase();
+        const searchDateFrom = document.getElementById('search-date-from').value;
+        const searchDateTo = document.getElementById('search-date-to').value;
+        const searchDaqi = document.getElementById('search-daqi').value;
+
+        const filtered = allData.filter(record => {
+          const city = (record.city || '').toLowerCase();
+          const country = (record.country || '').toLowerCase();
+          const mood = record.mood || '';
+          const weather = (record.condition || '').toLowerCase();
+          const date = new Date(record.timestamp).toISOString().split('T')[0];
+          const daqi = (record.defra || '').toString();
+
+          const cityMatch = city.includes(searchCity);
+          const countryMatch = country.includes(searchCountry);
+          const moodMatch = !searchMood || mood === searchMood;
+          const weatherMatch = !searchWeather || weather.includes(searchWeather);
+          const dateFromMatch = !searchDateFrom || date >= searchDateFrom;
+          const dateToMatch = !searchDateTo || date <= searchDateTo;
+          const daqiMatch = !searchDaqi || daqi === searchDaqi;
+
+          return cityMatch && countryMatch && moodMatch && weatherMatch && dateFromMatch && dateToMatch && daqiMatch;
+        });
+
+        renderRecords(filtered);
+        updatePaginationControls(filtered.length);
+      }
+
+      function renderRecords(records) {
+        const container = document.getElementById('records-container');
+        
+        if (records.length === 0) {
+          container.innerHTML = '<div class="no-results">Aucun résultat ne correspond à vos critères de recherche.</div>';
+          return;
+        }
+
+        container.innerHTML = '';
+        
+        records.forEach((record) => {
+          const card = document.createElement('div');
+          card.className = 'history-card';
+          
+          let daqiHtml = `<div class="daqi-mini">`;
+          const daqiVal = parseInt(record.defra) || 0;
+          for(let i=1; i<=10; i++) {
+            let activeClass = (i === daqiVal) ? 'daqi-active' : '';
+            let colorClass = getDaqiColorClass(i);
+            daqiHtml += `<div class="daqi-dot ${colorClass} ${activeClass}"></div>`;
+          }
+          daqiHtml += `</div>`;
+
+          card.innerHTML = `
+          <div class="card-header-custom">
+            <div>📅 ${formatDate(record.timestamp)}</div>
+            <div>${getMoodBadge(record.mood)}</div>
+          </div>
+          <div class="card-body-custom">
+            <div class="row">
+              <div class="col-md-5 border-end border-white border-opacity-10">
+                <span class="mini-label">Lieu</span>
+                <span class="data-value" style="font-size: 1.2rem;">${record.city || 'Inconnu'}</span>
+                <span class="data-value" style="font-weight: 300;">${record.country || ''}</span>
+                <small class="text-white-50">Lat: ${parseFloat(record.latitude).toFixed(4)}, Lon: ${parseFloat(record.longitude).toFixed(4)}</small>
+              </div>
+              <div class="col-md-7 ps-md-4 mt-3 mt-md-0">
+                <div class="row">
+                  <div class="col-6">
+                    <span class="mini-label">Météo</span>
+                    <span class="data-value">${record.temperature || '--'}°C</span>
+                    <small>${record.condition || ''}</small>
+                  </div>
+                  <div class="col-6">
+                    <span class="mini-label">Qualité Air (DAQI: ${record.defra || '?'})</span>
+                    ${daqiHtml}
+                    <small class="d-block mt-1">PM2.5: ${record.pm25 || '--'}</small>
+                  </div>
+                </div>
+              </div>
+            </div>
+            <div class="card-actions mt-3">
+              <button class="action-btn edit-btn" onclick="editRecord(${record.id})">✏️ Éditer</button>
+              <button class="action-btn delete-btn" onclick="deleteRecord(${record.id})">🗑️ Supprimer</button>
+              <button class="action-btn details-btn" onclick="showLocationStats('${record.city}', '${record.country}')">📍 Détails</button>
+            </div>
+          </div>
+          `;
+          container.appendChild(card);
+        });
+      }
+
+      function updatePaginationControls(filteredCount) {
+        const paginationDiv = document.getElementById('pagination-controls');
+        const pageInfo = document.getElementById('page-info');
+        const totalFiltered = Math.ceil(filteredCount / itemsPerPage);
+
+        if (filteredCount > itemsPerPage) {
+          paginationDiv.style.display = 'block';
+          pageInfo.textContent = `Page ${currentPage} / ${totalFiltered}`;
+          document.getElementById('prev-page').disabled = currentPage === 1;
+          document.getElementById('next-page').disabled = currentPage === totalFiltered;
+        } else {
+          paginationDiv.style.display = 'none';
+        }
+      }
+
+      // Événements de filtrage
+      ['search-city', 'search-country', 'search-mood', 'search-weather', 'search-daqi', 'search-date-from', 'search-date-to'].forEach(id => {
+        document.getElementById(id).addEventListener('change', filterAndRenderRecords);
+        document.getElementById(id).addEventListener('input', filterAndRenderRecords);
+      });
+
+      document.getElementById('reset-filters').addEventListener('click', () => {
+        document.getElementById('search-city').value = '';
+        document.getElementById('search-country').value = '';
+        document.getElementById('search-mood').value = '';
+        document.getElementById('search-weather').value = '';
+        document.getElementById('search-date-from').value = '';
+        document.getElementById('search-date-to').value = '';
+        document.getElementById('search-daqi').value = '';
+        filterAndRenderRecords();
+      });
+
+      // ==================== EDIT / DELETE ====================
+      async function editRecord(id) {
+        const record = allData.find(r => r.id === id);
+        if (!record) return;
+
+        const newLat = prompt('Latitude:', record.latitude);
+        const newLon = prompt('Longitude:', record.longitude);
+        const newMood = prompt('Humeur:', record.mood);
+        
+        if (newLat && newLon && newMood) {
+          try {
+            const response = await fetch(`./api/update/${id}`, {
+              method: 'PUT',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                lat: newLat,
+                long: newLon,
+                mood: newMood,
+                city: record.city,
+                country: record.country,
+                condition: record.condition,
+                temperature: record.temperature,
+                defra: record.defra,
+                pm25: record.pm25
+              })
+            });
+            const result = await response.json();
+            if (result.status === 'success') {
+              alert('✅ Enregistrement mis à jour!');
+              loadData(currentSort, currentPage);
+            }
+          } catch (e) {
+            alert('❌ Erreur lors de la mise à jour');
+            console.error(e);
+          }
+        }
+      }
+
+      async function deleteRecord(id) {
+        if (confirm('Êtes-vous sûr de vouloir supprimer cet enregistrement?')) {
+          try {
+            const response = await fetch(`./api/delete/${id}`, { method: 'DELETE' });
+            const result = await response.json();
+            if (result.status === 'success') {
+              alert('✅ Enregistrement supprimé!');
+              loadData(currentSort, currentPage);
+            }
+          } catch (e) {
+            alert('❌ Erreur lors de la suppression');
+            console.error(e);
+          }
+        }
+      }
+
+      function showLocationStats(city, country) {
+        alert(`📍 Détails pour ${city}, ${country}`);
+        // Vous pouvez remplacer par une modal ou rediriger vers map.html
+      }
+
+      // ==================== FAVORIS DE FILTRES ====================
+      document.getElementById('save-filter-btn').addEventListener('click', () => {
+        const filters = {
+          city: document.getElementById('search-city').value,
+          country: document.getElementById('search-country').value,
+          mood: document.getElementById('search-mood').value,
+          weather: document.getElementById('search-weather').value,
+          dateFrom: document.getElementById('search-date-from').value,
+          dateTo: document.getElementById('search-date-to').value,
+          daqi: document.getElementById('search-daqi').value
+        };
+
+        let saved = JSON.parse(localStorage.getItem('saved-filters') || '[]');
+        saved.push({id: Date.now(), ...filters});
+        localStorage.setItem('saved-filters', JSON.stringify(saved));
+        displaySavedFilters();
+        alert('✅ Filtres sauvegardés!');
+      });
+
+      function displaySavedFilters() {
+        const saved = JSON.parse(localStorage.getItem('saved-filters') || '[]');
+        const container = document.getElementById('saved-filters');
+        container.innerHTML = saved.map(f => `
+          <button class="mini-btn" onclick="loadSavedFilter(${f.id})">⭐ Filtre ${f.id}</button>
+        `).join('');
+      }
+
+      function loadSavedFilter(id) {
+        const saved = JSON.parse(localStorage.getItem('saved-filters') || '[]');
+        const filter = saved.find(f => f.id === id);
+        if (filter) {
+          document.getElementById('search-city').value = filter.city;
+          document.getElementById('search-country').value = filter.country;
+          document.getElementById('search-mood').value = filter.mood;
+          document.getElementById('search-weather').value = filter.weather;
+          document.getElementById('search-date-from').value = filter.dateFrom;
+          document.getElementById('search-date-to').value = filter.dateTo;
+          document.getElementById('search-daqi').value = filter.daqi;
+          filterAndRenderRecords();
+        }
+      }
+
+      // ==================== INIT ====================
+      initTheme();
+      displaySavedFilters();
+      loadData(currentSort, 1);
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+  </body>
+</html>

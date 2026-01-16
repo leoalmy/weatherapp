@@ -1,0 +1,50 @@
+const express = require('express');
+const fs = require('fs');
+const app = express();
+
+const dataArray = []; //Tableau pour stocker les informations (une ligne par request)
+
+// Middleware FIRST
+app.use(express.json({ limit: '1mb' }));
+app.use(express.static('public'));
+
+// Fonction pour enregistrer les données dans le fichier
+function saveToDatabase(data) {
+    const dataString = JSON.stringify(data);
+    fs.appendFileSync('database.txt', dataString + '\n');
+}
+
+// Fonction pour récupérer les données enregistrées dans le fichier
+function getDatabase() {
+    const rawData = fs.readFileSync('database.txt').toString().trim();
+    const lines = rawData.split('\n');
+    const allData = [];
+    for (const line of lines) {
+        const data = JSON.parse(line);
+        allData.push(data);
+    }
+    return allData;
+}
+
+// Fonction pour vider le fichier database
+function clearDatabase() {
+    fs.writeFileSync('database.txt', '');
+}
+
+//POST method route
+app.post('/api', (request, response) => { // => Quand c'est prêt, alors...
+    console.log('I got a request');
+    console.log(request.body);
+    const data = request.body;
+    saveToDatabase(data); //on ajoute les données envoyées dans le fichier de sauvegarde
+    const allData = getDatabase(); //on récupère la totalité des données sauvegardées
+    response.json({
+        status: 'success',
+        data: allData
+    });
+    console.log(allData);
+});
+
+app.listen(3000, () => {
+    console.log('Server is running on port 3000');
+});

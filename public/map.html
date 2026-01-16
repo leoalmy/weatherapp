@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Carte Interactive</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css" />
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/lipis/flag-icons@7.2.3/css/flag-icons.min.css" />
+
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster/dist/MarkerCluster.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster/dist/MarkerCluster.Default.css" />
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+
+    <script src="https://unpkg.com/leaflet.markercluster/dist/leaflet.markercluster.js"></script>
+    
+    <link rel="stylesheet" href="styles.css">
+    
+    <style>
+        /* --- Language Control Styles --- */
+        .leaflet-control-language {
+            position: relative;
+            background: white;
+            border-radius: 4px;
+            box-shadow: 0 1px 5px rgba(0,0,0,0.4);
+            font-family: 'Poppins', sans-serif;
+            font-size: 13px;
+            min-width: 130px;
+            user-select: none;
+            color: black;
+            overflow: visible !important; 
+            z-index: 1000 !important;
+        }
+
+        .lang-selected {
+            padding: 8px 12px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: white;
+        }
+
+        .lang-selected:hover {
+            background-color: #f8f9fa;
+            border-radius: 4px;
+        }
+
+        .lang-options {
+            display: none;
+            position: absolute;
+            top: 100%;
+            right: 0;
+            background: white;
+            width: 200px;
+            max-height: 300px;
+            overflow-y: auto;
+            border-radius: 4px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            margin-top: 5px;
+            z-index: 10000;
+        }
+
+        .lang-options.show {
+            display: block;
+        }
+
+        .lang-option {
+            padding: 8px 12px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            border-bottom: 1px solid #eee;
+        }
+
+        .lang-option:last-child {
+            border-bottom: none;
+        }
+
+        .lang-option:hover {
+            background-color: #e9ecef;
+        }
+
+        .fi {
+            margin-right: 10px;
+            width: 18px; 
+            border-radius: 2px;
+        }
+    </style>
+  </head>
+  <body id="body-theme">
+    <div class="container col-md-8 col-lg-6">
+      <div class="glass-panel text-center">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <div style="width: 40px;"></div> 
+          <h1 style="margin: 0;">Ma Carte Interactive</h1>
+          <button id="theme-toggle" class="theme-toggle-btn" title="Basculer thème">🌙</button>
+        </div>
+        
+        <div class="nav-container">
+          <ul class="nav nav-pills">
+            <li class="nav-item"><a class="nav-link" href="index.html">📍 Ma Position</a></li>
+            <li class="nav-item"><a class="nav-link" href="all.html">📊 Historique</a></li>
+            <li class="nav-item"><a class="nav-link" href="stats.html">📈 Statistiques</a></li>
+            <li class="nav-item"><a class="nav-link active" href="map.html">🗺️ Carte</a></li>
+          </ul>
+        </div>
+      </div>
+
+      <div id="map" style="height: 500px; border-radius: 15px; overflow: hidden; margin: 20px 0;"></div>
+      
+      <div id="location-stats" class="glass-panel" style="display: none;">
+        <h3 id="location-name"></h3>
+        <p id="location-details"></p>
+      </div>
+    </div>
+
+    <script>
+      // ==================== CONFIGURATION ====================
+      const THEME_KEY = 'theme-preference';
+      const LANG_KEY = 'map-language-code'; 
+      const TRACESTACK_KEY = '77b969a182ee11013571185dada5f2da';
+      
+      const ATTRIBUTION = ' Map data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, Map render © <a href="https://www.tracestrack.com/">Tracestrack</a>';
+
+      // ==================== LANGUAGE DETECTION ====================
+      function getInitialLanguage() {
+        const saved = localStorage.getItem(LANG_KEY);
+        if (saved) return saved;
+
+        const browserLang = navigator.language || navigator.userLanguage; 
+        const shortLang = browserLang.split('-')[0]; 
+        
+        if (shortLang === 'en') return 'auto-en';
+        
+        const supported = ['fr', 'de', 'es', 'it', 'ru', 'zh'];
+        if (supported.includes(shortLang)) {
+            return shortLang;
+        }
+
+        return 'auto-en';
+      }
+
+      let currentLanguageCode = getInitialLanguage();
+
+      // ==================== THÈME ====================
+      function initTheme() {
+        const savedTheme = localStorage.getItem(THEME_KEY) || 'light';
+        applyTheme(savedTheme);
+      }
+
+      function applyTheme(theme) {
+        const body = document.getElementById('body-theme');
+        const btn = document.getElementById('theme-toggle');
+        
+        if (theme === 'dark') {
+          body.classList.add('dark-theme');
+          btn.textContent = '☀️';
+        } else {
+          body.classList.remove('dark-theme');
+          btn.textContent = '🌙';
+        }
+        localStorage.setItem(THEME_KEY, theme);
+      }
+
+      document.getElementById('theme-toggle').addEventListener('click', () => {
+        const current = localStorage.getItem(THEME_KEY) || 'light';
+        applyTheme(current === 'light' ? 'dark' : 'light');
+      });
+
+      // ==================== MAP ENGINE ====================
+      let map = null;
+      let markersGroup = null; // Stocker le groupe globalement
+      let allData = [];
+
+      function getMapTileLayer(langCode) {
+        return `https://tile.tracestrack.com/${langCode}/{z}/{x}/{y}.webp?key=${TRACESTACK_KEY}`;
+      }
+
+      function changeMapLanguage(langCode) {
+        currentLanguageCode = langCode;
+        localStorage.setItem(LANG_KEY, langCode);
+        
+        map.eachLayer(function(layer) {
+          if (layer instanceof L.TileLayer) {
+            map.removeLayer(layer);
+          }
+        });
+        
+        const tileUrl = getMapTileLayer(langCode);
+        L.tileLayer(tileUrl, {
+          attribution: ATTRIBUTION,
+          maxZoom: 19
+        }).addTo(map);
+      }
+
+      // Custom Control
+      L.Control.Language = L.Control.extend({
+        onAdd: function(map) {
+            const container = L.DomUtil.create('div', 'leaflet-control leaflet-bar leaflet-control-language');
+            L.DomEvent.disableClickPropagation(container);
+            L.DomEvent.disableScrollPropagation(container);
+
+            const languages = [
+                { value: 'auto-en', code: 'robot', label: 'Automatique' },
+                { value: 'ar',      code: 'sa',    label: 'Arabic' },
+                { value: 'en',      code: 'gb',    label: 'English' },
+                { value: 'de',      code: 'de',    label: 'Deutsch' },
+                { value: 'es',      code: 'es',    label: 'Español' },
+                { value: 'fi',      code: 'fi',    label: 'Finnish' },
+                { value: 'fr',      code: 'fr',    label: 'Français' },
+                { value: 'hu',      code: 'hu',    label: 'Hungarian' },
+                { value: 'it',      code: 'it',    label: 'Italiano' },
+                { value: 'ja',      code: 'jp',    label: '日本語' },
+                { value: 'ko',      code: 'kr',    label: '한국어' },
+                { value: 'nl',      code: 'nl',    label: 'Dutch' },
+                { value: 'pt',      code: 'pt',    label: 'Português' },
+                { value: 'ru',      code: 'ru',    label: 'Русский' },
+                { value: 'zh-hans', code: 'cn',    label: '简体中文' },
+                { value: 'zh-hant', code: 'hk',    label: '繁體中文' }
+            ];
+
+            const selectedDiv = L.DomUtil.create('div', 'lang-selected', container);
+            const currentLangObj = languages.find(l => l.value === currentLanguageCode) || languages[0];
+            selectedDiv.innerHTML = renderLabel(currentLangObj);
+
+            const optionsDiv = L.DomUtil.create('div', 'lang-options', container);
+
+            languages.forEach(l => {
+                const option = L.DomUtil.create('div', 'lang-option', optionsDiv);
+                option.innerHTML = renderLabel(l);
+                
+                option.onclick = () => {
+                    changeMapLanguage(l.value);
+                    selectedDiv.innerHTML = renderLabel(l);
+                    optionsDiv.classList.remove('show');
+                };
+            });
+
+            selectedDiv.onclick = () => {
+                optionsDiv.classList.toggle('show');
+            };
+
+            function renderLabel(lang) {
+                const icon = lang.code === 'robot' 
+                    ? '<span style="margin-right:10px; font-size:16px;">🤖</span>' 
+                    : `<span class="fi fi-${lang.code}"></span>`;
+                return `${icon} <span>${lang.label}</span>`;
+            }
+
+            document.addEventListener('click', function(e) {
+                if (!container.contains(e.target)) {
+                    optionsDiv.classList.remove('show');
+                }
+            });
+
+            return container;
+        }
+      });
+
+      L.control.language = function(opts) {
+        return new L.Control.Language(opts);
+      }
+
+      function initMap() {
+        // --- 1. CONFIGURATION DE LA CARTE (LIMITES & ZOOM) ---
+        if (!map) {
+          // Limites du monde pour empêcher le "gris"
+          const worldBounds = L.latLngBounds(
+            L.latLng(-90, -180), // Sud-Ouest
+            L.latLng(90, 180)    // Nord-Est
+          );
+
+          map = L.map('map', {
+             minZoom: 2,           // Empêche de dézoomer trop loin
+             maxBounds: worldBounds, // Bloque la vue sur le monde
+             maxBoundsViscosity: 1.0 // Effet "solide" des bords
+          }).setView([48.8566, 2.3522], 3);
+          
+          const tileUrl = getMapTileLayer(currentLanguageCode);
+          
+          L.tileLayer(tileUrl, {
+            attribution: ATTRIBUTION,
+            maxZoom: 19,
+            noWrap: true,        // CRUCIAL: Empêche la répétition horizontale
+            bounds: worldBounds  // Aide le tilelayer à ne pas charger hors zone
+          }).addTo(map);
+
+          L.control.language({ position: 'topright' }).addTo(map);
+
+        } else {
+            // Nettoyage si on recharge la fonction
+            if(markersGroup) {
+                map.removeLayer(markersGroup);
+            }
+        }
+
+        // --- 2. RÉCUPÉRATION ET AFFICHAGE DES MARQUEURS ---
+        fetch('./api/getAll?limit=10000').then(r => r.json()).then(data => {
+          
+          // Vérification de structure (data vs data.data)
+          let recordsArray = [];
+          if (Array.isArray(data)) {
+              recordsArray = data;
+          } else if (data.data && Array.isArray(data.data)) {
+              recordsArray = data.data;
+          } else {
+              console.error("Format de données inconnu", data);
+              return;
+          }
+
+          allData = recordsArray;
+          const locations = {};
+          
+          // Regroupement par coordonnées exactes
+          recordsArray.forEach(record => {
+            if (!record.latitude || !record.longitude) return;
+
+            const key = `${record.latitude},${record.longitude}`;
+            if (!locations[key]) {
+              locations[key] = {lat: record.latitude, lon: record.longitude, records: []};
+            }
+            locations[key].records.push(record);
+          });
+
+          // Création du cluster
+          markersGroup = L.markerClusterGroup();
+          const bounds = L.latLngBounds(); // Pour centrer la carte
+
+          Object.values(locations).forEach(loc => {
+            // Conversion sécurisée
+            const lat = parseFloat(loc.lat);
+            const lon = parseFloat(loc.lon);
+
+            // Si lat/lon ne sont pas des nombres valides, on saute
+            if (isNaN(lat) || isNaN(lon)) return;
+
+            const marker = L.marker([lat, lon]);
+            marker.bindPopup(`<strong>${loc.records[0].city}, ${loc.records[0].country}</strong><br/>${loc.records.length} check-in(s)`);
+            marker.on('click', () => {
+              showLocationStats(loc.records[0].city, loc.records[0].country, loc.records);
+            });
+            
+            markersGroup.addLayer(marker);
+            bounds.extend([lat, lon]);
+          });
+
+          // Ajout final à la carte
+          map.addLayer(markersGroup);
+          
+          // Centrer la carte sur les points s'il y en a
+          if (Object.keys(locations).length > 0) {
+              map.fitBounds(bounds, { padding: [50, 50] });
+          }
+        });
+      }
+
+      function showLocationStats(city, country, records = null) {
+        if (!records) {
+          records = allData.filter(r => r.city === city && r.country === country);
+        }
+
+        if (records.length === 0) return;
+
+        let html = `<h4>${city}, ${country}</h4>`;
+        html += `<p><strong>Check-ins:</strong> ${records.length}</p>`;
+
+        const avgTemp = (records.reduce((s, r) => s + parseFloat(r.temperature), 0) / records.length).toFixed(1);
+        html += `<p><strong>Température moy:</strong> ${avgTemp}°C</p>`;
+
+        const moods = {};
+        records.forEach(r => moods[r.mood] = (moods[r.mood] || 0) + 1);
+        const topMood = Object.entries(moods).sort((a, b) => b[1] - a[1])[0];
+        if (topMood) {
+            html += `<p><strong>Humeur + fréquente:</strong> ${topMood[0]} (${topMood[1]}x)</p>`;
+        }
+
+        document.getElementById('location-name').textContent = `📍 ${city}, ${country}`;
+        document.getElementById('location-details').innerHTML = html;
+        document.getElementById('location-stats').style.display = 'block';
+      }
+
+      // ==================== START ====================
+      initTheme();
+      setTimeout(initMap, 100);
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+  </body>
+</html>

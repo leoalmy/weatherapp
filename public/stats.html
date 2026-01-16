@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="fr">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Statistiques</title>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;600&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body id="body-theme">
+    <div class="container col-md-8 col-lg-6">
+      <!-- HEADER avec toggle thème et navigation -->
+      <div class="glass-panel text-center">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <div></div>
+          <h1 style="margin: 0;">Statistiques & Tendances</h1>
+          <button id="theme-toggle" class="theme-toggle-btn" title="Basculer thème">🌙</button>
+        </div>
+        
+        <div class="nav-container">
+          <ul class="nav nav-pills">
+            <li class="nav-item">
+              <a class="nav-link" href="index.html">📍 Ma Position</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="all.html">📊 Historique</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link active" href="stats.html">📈 Statistiques</a>
+            </li>
+            <li class="nav-item">
+              <a class="nav-link" href="map.html">🗺️ Carte</a>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      <!-- STATISTIQUES -->
+      <div class="glass-panel">
+        <h2>📊 Statistiques Globales</h2>
+        <div class="row">
+          <div class="col-md-6 mb-3">
+            <div class="stat-card">
+              <div class="stat-label">Total Check-ins</div>
+              <div class="stat-value" id="stat-total">0</div>
+            </div>
+          </div>
+          <div class="col-md-6 mb-3">
+            <div class="stat-card">
+              <div class="stat-label">Humeur Moyenne</div>
+              <div class="stat-value" id="stat-mood">--</div>
+            </div>
+          </div>
+          <div class="col-md-6 mb-3">
+            <div class="stat-card">
+              <div class="stat-label">Ville + Visitée</div>
+              <div class="stat-value" id="stat-top-city">--</div>
+            </div>
+          </div>
+          <div class="col-md-6 mb-3">
+            <div class="stat-card">
+              <div class="stat-label">Météo + Fréquente</div>
+              <div class="stat-value" id="stat-weather">--</div>
+            </div>
+          </div>
+        </div>
+        <canvas id="mood-chart" style="max-height: 300px; margin-top: 20px;"></canvas>
+        <canvas id="temp-chart" style="max-height: 300px; margin-top: 20px;"></canvas>
+      </div>
+    </div>
+
+    <!-- SCRIPTS -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/3.9.1/chart.min.js"></script>
+
+    <script>
+      // ==================== THÈME ====================
+      const THEME_KEY = 'theme-preference';
+
+      function initTheme() {
+        const savedTheme = localStorage.getItem(THEME_KEY) || 'light';
+        applyTheme(savedTheme);
+      }
+
+      function applyTheme(theme) {
+        const body = document.getElementById('body-theme');
+        const btn = document.getElementById('theme-toggle');
+        
+        if (theme === 'dark') {
+          body.classList.add('dark-theme');
+          btn.textContent = '☀️';
+        } else {
+          body.classList.remove('dark-theme');
+          btn.textContent = '🌙';
+        }
+        localStorage.setItem(THEME_KEY, theme);
+      }
+
+      document.getElementById('theme-toggle').addEventListener('click', () => {
+        const current = localStorage.getItem(THEME_KEY) || 'light';
+        applyTheme(current === 'light' ? 'dark' : 'light');
+      });
+
+      // ==================== STATISTIQUES ====================
+      let charts = {};
+
+      async function loadAndDisplayStats() {
+        try {
+          const response = await fetch('./api/getAll?limit=10000');
+          const data = await response.json();
+          const stats = data.data;
+
+          document.getElementById('stat-total').textContent = stats.length;
+
+          // Humeur moyenne
+          const moodScores = {
+            'excellent': 5, 'happy': 4, 'good': 4, 'okay': 3, 'neutral': 2,
+            'sad': 1, 'bad': 0, 'angry': 0
+          };
+          const avgMood = (stats.reduce((sum, r) => sum + (moodScores[r.mood] || 0), 0) / stats.length).toFixed(1);
+          document.getElementById('stat-mood').textContent = `${avgMood}/5`;
+
+          // Ville + visitée
+          const cities = {};
+          stats.forEach(r => {
+            cities[r.city] = (cities[r.city] || 0) + 1;
+          });
+          const topCity = Object.entries(cities).sort((a, b) => b[1] - a[1])[0];
+          document.getElementById('stat-top-city').textContent = topCity ? topCity[0] : '--';
+
+          // Météo + fréquente
+          const weathers = {};
+          stats.forEach(r => {
+            weathers[r.condition] = (weathers[r.condition] || 0) + 1;
+          });
+          const topWeather = Object.entries(weathers).sort((a, b) => b[1] - a[1])[0];
+          document.getElementById('stat-weather').textContent = topWeather ? topWeather[0] : '--';
+
+          // GRAPHIQUES
+          drawCharts(stats, moodScores);
+        } catch (e) {
+          console.error(e);
+        }
+      }
+
+      function drawCharts(stats, moodScores) {
+        // Graphique 1: Distribution humeur
+        const moodCounts = {
+          'excellent': 0, 'happy': 0, 'good': 0, 'okay': 0, 'neutral': 0,
+          'sad': 0, 'bad': 0, 'angry': 0
+        };
+        stats.forEach(r => {
+          if (r.mood) moodCounts[r.mood]++;
+        });
+
+        const ctx1 = document.getElementById('mood-chart').getContext('2d');
+        if (charts.mood) charts.mood.destroy();
+        charts.mood = new Chart(ctx1, {
+          type: 'bar',
+          data: {
+            labels: Object.keys(moodCounts),
+            datasets: [{
+              label: 'Nombre de check-ins',
+              data: Object.values(moodCounts),
+              backgroundColor: 'rgba(102, 126, 234, 0.6)',
+              borderColor: 'rgba(102, 126, 234, 1)',
+              borderWidth: 1
+            }]
+          },
+          options: {
+            responsive: true,
+            plugins: { title: { display: true, text: '😊 Distribution des humeurs' } }
+          }
+        });
+
+        // Graphique 2: Température vs nombre de check-ins
+        const tempBuckets = {};
+        stats.forEach(r => {
+          const temp = Math.round(r.temperature / 5) * 5;
+          tempBuckets[temp] = (tempBuckets[temp] || 0) + 1;
+        });
+
+        const ctx2 = document.getElementById('temp-chart').getContext('2d');
+        if (charts.temp) charts.temp.destroy();
+        charts.temp = new Chart(ctx2, {
+          type: 'line',
+          data: {
+            labels: Object.keys(tempBuckets).sort((a, b) => a - b),
+            datasets: [{
+              label: 'Check-ins',
+              data: Object.keys(tempBuckets).sort((a, b) => a - b).map(k => tempBuckets[k]),
+              borderColor: 'rgba(17, 153, 142, 1)',
+              backgroundColor: 'rgba(17, 153, 142, 0.1)',
+              tension: 0.3,
+              fill: true
+            }]
+          },
+          options: {
+            responsive: true,
+            plugins: { title: { display: true, text: '🌡️ Température des check-ins' } }
+          }
+        });
+      }
+
+      // ==================== INIT ====================
+      initTheme();
+      loadAndDisplayStats();
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.1.3/dist/js/bootstrap.bundle.min.js"></script>
+  </body>
+</html>
